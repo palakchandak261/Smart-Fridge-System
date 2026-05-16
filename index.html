@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Kitchen System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+    <!-- ── Navbar ──────────────────────────────────────────────────────── -->
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <span class="brand-icon">🥬</span>
+            <span>
+                Smart Kitchen System
+                <span class="brand-sub">Inventory &amp; Expiry Tracker</span>
+            </span>
+        </div>
+        <div class="day-counter" id="dayCounter">Day 0 &nbsp;·&nbsp; 1 day = 10 s</div>
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙 Dark</button>
+    </nav>
+
+    <!-- ── Page Wrapper ────────────────────────────────────────────────── -->
+    <div class="page-wrapper">
+        <div class="main-grid">
+
+            <!-- ── LEFT COLUMN: Fridge + Controls ── -->
+            <div class="left-col">
+
+                <!-- Fridge Card -->
+                <div class="fridge-card">
+                    <div class="fridge-card-title">
+                        <span>🧊</span> Fridge
+                    </div>
+
+                    <div class="fridge">
+                        <div class="fridge-door" id="fridgeDoor" onclick="toggleFridge()"></div>
+                        <div class="inventory"   id="inventory"></div>
+                    </div>
+
+                    <!-- Search & Filter (shown when fridge is open) -->
+                    <div class="search-bar" id="searchBar">
+                        <input type="text" id="searchInput"
+                               placeholder="🔍 Search item…"
+                               oninput="renderInventory()">
+                        <select id="filterType" onchange="renderInventory()">
+                            <option value="">All Types</option>
+                            <option value="milk">Milk</option>
+                            <option value="vegetable">Vegetable</option>
+                            <option value="leafy_vegetable">Leafy Vegetable</option>
+                            <option value="fruit">Fruit</option>
+                            <option value="rice">Rice</option>
+                            <option value="snack">Snack</option>
+                            <option value="cold_drinks">Cold Drinks</option>
+                            <option value="cereal">Cereal</option>
+                            <option value="sprouts">Sprouts</option>
+                        </select>
+                        <select id="filterStatus" onchange="renderInventory()">
+                            <option value="">All Status</option>
+                            <option value="fresh">Fresh</option>
+                            <option value="expiring">Expiring Soon</option>
+                            <option value="expired">Expired</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Action Controls -->
+                <div class="controls">
+                    <button class="button add"    onclick="addItem()">
+                        ➕ Add Item
+                    </button>
+                    <button class="button view"   onclick="viewInventory()">
+                        👁 View Inventory
+                    </button>
+                    <button class="button delete" onclick="deleteItem()">
+                        🗑️ Delete Item
+                    </button>
+                    <button class="button shop"   onclick="openShoppingList()">
+                        🛒 Shopping List
+                    </button>
+                    <button class="button stop"   onclick="stopSystem()">
+                        🛑 Stop System
+                    </button>
+                </div>
+
+            </div><!-- /.left-col -->
+
+            <!-- ── RIGHT COLUMN: Dashboards ── -->
+            <div class="right-col">
+
+                <!-- Recipe Suggestions -->
+                <div class="panel" id="recipes">
+                    <div class="panel-header">
+                        <span class="panel-icon">📋</span>
+                        <h2>Recipe Suggestions</h2>
+                    </div>
+                    <div id="recipeList"></div>
+                </div>
+
+                <!-- Nutrition Balance -->
+                <div class="panel" id="nutritionDashboard">
+                    <div class="panel-header">
+                        <span class="panel-icon">🥗</span>
+                        <h2>Nutrition Balance</h2>
+                    </div>
+                    <div class="nutrition-grid" id="nutritionGrid"></div>
+                </div>
+
+                <!-- Kitchen Stats -->
+                <div class="panel" id="statsDashboard">
+                    <div class="panel-header">
+                        <span class="panel-icon">📊</span>
+                        <h2>Kitchen Stats</h2>
+                    </div>
+                    <div class="stats-grid" id="statsGrid"></div>
+                </div>
+
+            </div><!-- /.right-col -->
+
+        </div><!-- /.main-grid -->
+    </div><!-- /.page-wrapper -->
+
+
+    <!-- ── Modals ──────────────────────────────────────────────────────── -->
+
+    <!-- Add Item Modal -->
+    <div class="modal" id="addItemModal">
+        <div class="modal-content">
+            <h2>➕ Add Items</h2>
+            <p id="remainingSlots"></p>
+            <input type="number" id="itemCount"
+                   placeholder="How many different items?" min="1">
+            <div id="itemForms"></div>
+            <div class="modal-buttons">
+                <button class="cancel" onclick="closeModal()">Cancel</button>
+                <button class="submit" onclick="submitItems()">Add Items</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Item Modal -->
+    <div class="modal" id="deleteItemModal">
+        <div class="modal-content">
+            <h2>🗑️ Delete Item</h2>
+            <input type="text" id="deleteName"
+                   placeholder="Enter item name to delete">
+            <div class="modal-buttons">
+                <button class="cancel" onclick="closeModal()">Cancel</button>
+                <button class="submit" style="background:#ef4444"
+                        onclick="submitDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shopping List Modal -->
+    <div class="modal" id="shoppingModal">
+        <div class="modal-content" style="max-width:480px">
+            <h2>🛒 Shopping List</h2>
+            <p>Items that are expired, expiring soon, or running low (qty ≤ 2)</p>
+            <ul class="shop-list" id="shopList"></ul>
+            <div class="shop-footer">
+                <button class="export-csv-btn" onclick="exportShoppingCSV()">
+                    ⬇️ Export CSV
+                </button>
+                <div class="modal-buttons" style="margin:0">
+                    <button class="cancel" onclick="closeShoppingModal()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Expiry Alert -->
+    <div class="alert" id="expiryAlert">
+        <p id="expiryMessage"></p>
+        <div class="alert-buttons">
+            <button onclick="handleExpiry(true)">🗑️ Remove</button>
+            <button onclick="handleExpiry(false)">⏳ Keep</button>
+        </div>
+    </div>
+
+    <!-- Quantity Delete Modal -->
+    <div id="qtyDeleteModal" class="custom-modal">
+        <div class="custom-modal-content">
+            <span class="warning-icon">⚠️</span>
+            <h2>Delete Quantity</h2>
+            <p id="qtyDeleteMessage"></p>
+            <input type="number" id="qtyToDeleteInput"
+                   placeholder="Enter quantity to delete" min="1">
+            <div class="btn-row">
+                <button class="confirm-btn" onclick="confirmQuantityDelete()">Delete</button>
+                <button class="cancel-btn"  onclick="closeQtyDeleteModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+    <!-- ── Scripts (MVC order: Model → View → Controller) ─────────────── -->
+    <script src="js/model.js"></script>
+    <script src="js/view.js"></script>
+    <script src="js/controller.js"></script>
+
+</body>
+</html>
